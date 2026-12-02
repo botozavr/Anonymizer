@@ -46,3 +46,35 @@ def test_cli_does_not_copy_unsupported_binary_files(tmp_path: Path):
     assert report["status_counts"].get("unsupported") == 1
     assert report["status_counts"].get("ok") == 1
     assert not any(p.suffix.lower() == ".jpg" for p in dst.rglob("*") if p.is_file())
+
+
+def test_cli_applies_custom_terms_file(tmp_path: Path):
+    src = tmp_path / "src"
+    dst = tmp_path / "dst"
+    src.mkdir()
+    (src / "letter.txt").write_text(
+        "Иванов Иван Иванович\nООО «Пример-Строй»\n",
+        encoding="utf-8",
+    )
+    custom = tmp_path / "custom_terms.txt"
+    custom.write_text(
+        "фио: Иванов Иван Иванович\n"
+        "организация: ООО «Пример-Строй»\n",
+        encoding="utf-8",
+    )
+
+    code = main([
+        "--src", str(src),
+        "--dst", str(dst),
+        "--custom-terms", str(custom),
+        "--force",
+    ])
+
+    assert code == 0
+    output = (dst / "letter.txt").read_text(encoding="utf-8")
+    assert "Иванов" not in output
+    assert "Пример-Строй" not in output
+    assert "Сотрудник 001" in output
+    assert "Организация 001" in output
+    report = json.loads((dst / "report.json").read_text(encoding="utf-8"))
+    assert report["custom_terms"]["count"] == 2

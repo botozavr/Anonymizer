@@ -13,6 +13,7 @@ from pathlib import Path
 
 from anonymizer.collect import collect_terms
 from anonymizer.core import Anonymizer
+from anonymizer.custom import load_custom_terms
 from anonymizer.handlers.base import HandlerResult
 from anonymizer.handlers.doc import anonymize_doc
 from anonymizer.handlers.docx import anonymize_docx
@@ -97,6 +98,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--exclude", action="append", default=[], help="glob-исключение, можно несколько")
     p.add_argument("--mapping", default=None, help="CSV со словарём замен (по умолчанию в dst)")
     p.add_argument("--report", default=None, help="JSON-отчёт (по умолчанию в dst)")
+    p.add_argument(
+        "--custom-terms",
+        default=None,
+        help="текстовый файл с дополнительными значениями для замены",
+    )
     p.add_argument("--dry-run", action="store_true", help="только собрать словарь и показать счётчики")
     p.add_argument("--collect-only", action="store_true", help="то же, что --dry-run")
     p.add_argument("--max-files", type=int, default=0, help="ограничить число файлов (для тестов)")
@@ -121,11 +127,21 @@ def main(argv: list[str] | None = None) -> int:
     dst.mkdir(parents=True, exist_ok=True)
     mapping_path = Path(args.mapping) if args.mapping else dst / "anonymization_mapping.csv"
     report_path = Path(args.report) if args.report else dst / "report.json"
+    custom_path = Path(args.custom_terms).expanduser().resolve() if args.custom_terms else None
+    if custom_path is None:
+        candidate = Path.cwd() / "custom_terms.txt"
+        if candidate.is_file():
+            custom_path = candidate.resolve()
 
     started = time.strftime("%Y-%m-%dT%H:%M:%S")
     anon = Anonymizer(seed=args.seed)
     print("Сбор словаря из источника...", file=sys.stderr)
     collect_terms(src, anon)
+    custom_count, custom_warnings = load_custom_terms(custom_path, anon)
+    if custom_count:
+        print(f"Свои значения: {custom_count}", file=sys.stderr)
+    for warning in custom_warnings:
+        print(f"Свои значения: {warning}", file=sys.stderr)
     categories = Counter(category for category, _real, _fake in anon.mapping_rows())
     print(
         "Словарь: "
@@ -138,6 +154,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     files = list(_iter_files(src, args.include, args.exclude))
+    if custom_path is not None:
+        files = [(path, rel) for path, rel in files if path.resolve() != custom_path]
     if args.max_files:
         files = files[: args.max_files]
     items: list[dict] = []
@@ -199,6 +217,11 @@ def main(argv: list[str] | None = None) -> int:
         "started": started,
         "finished": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "category_counts": dict(sorted(categories.items())),
+        "custom_terms": {
+            "path": str(custom_path) if custom_path else None,
+            "count": custom_count,
+            "warnings": custom_warnings,
+        },
         "files_total": len(files),
         "status_counts": dict(sorted(counts.items())),
         "replacements": replacements_total,

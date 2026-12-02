@@ -32,7 +32,7 @@ if not exist "%HERE%out" mkdir "%HERE%out"
 if not exist "%HERE%private" mkdir "%HERE%private"
 echo Anonymizing files from the "in" folder...
 echo.
-"%HERE%python\python.exe" -m anonymizer --src "%HERE%in" --dst "%HERE%out" --mapping "%HERE%private\anonymization_mapping.csv" --report "%HERE%private\report.json" --force
+"%HERE%python\python.exe" -m anonymizer --src "%HERE%in" --dst "%HERE%out" --mapping "%HERE%private\anonymization_mapping.csv" --report "%HERE%private\report.json" --custom-terms "%HERE%private\custom_terms.txt" --force
 set "RC=%ERRORLEVEL%"
 echo.
 if "%RC%"=="0" (
@@ -80,6 +80,20 @@ E-mail -> org001@example.invalid; сайты -> https://org001.example.invalid;
 телефоны -> +7 000 000-00-01.
 Названия файлов и папок тоже обезличиваются.
 Одно и то же значение во всех файлах получает один и тот же псевдоним.
+
+Свои значения
+-------------
+Если после прогона что-то не заменилось, откройте файл
+
+    private\\custom_terms.txt
+
+и добавьте строки, например:
+
+    фио: Иванов Иван Иванович
+    организация: ООО «Пример-Строй»
+    город: г. Примерск
+
+Затем запустите run.bat снова. Файл private не отправляйте.
 
 Если что-то пошло не так
 -------------------------
@@ -221,6 +235,7 @@ def build(args: argparse.Namespace) -> Path:
     (build_dir / "in").mkdir(exist_ok=True)
     (build_dir / "out").mkdir(exist_ok=True)
     (build_dir / "private").mkdir(exist_ok=True)
+    shutil.copyfile(ROOT / "custom_terms.example.txt", build_dir / "private" / "custom_terms.txt")
     (build_dir / "run.bat").write_bytes(RUN_BAT.replace("\n", "\r\n").encode("cp866"))
     (build_dir / "README_RU.txt").write_text(README, encoding="utf-8-sig")
     (build_dir / "VERSION.txt").write_text(

@@ -12,6 +12,7 @@ dist/
 # Локальные результаты и чувствительные файлы
 anonymization_mapping.csv
 report.json
+custom_terms.txt
 in/
 out/
 private/
