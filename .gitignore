@@ -1,0 +1,32 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+.tmp/
+
+# Локальные результаты и чувствительные файлы
+anonymization_mapping.csv
+report.json
+in/
+out/
+private/
+
+# Входные документы и артефакты
+*.pdf
+*.xls
+*.xlsx
+*.xlsm
+*.doc
+*.docx
+*.gsfx
+*.gge
+*.zip
+
+# Кэш портативной сборки
+portable/build/
+portable/cache/
