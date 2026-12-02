@@ -170,6 +170,8 @@ def build(args: argparse.Namespace) -> Path:
         ROOT / ".tmp" / "winwheels2",
         ROOT / ".tmp" / "winwheels3",
         ROOT / "portable" / "cache",
+        ROOT / "portable" / "cache" / "wheels",
+        ROOT / "portable" / "cache" / "sdist",
     ]
     python_zip = Path(args.python_zip) if args.python_zip else _find_one([PYTHON_ZIP_NAME], roots)
     wheels = {
