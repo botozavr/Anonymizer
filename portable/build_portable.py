@@ -183,6 +183,7 @@ def build(args: argparse.Namespace) -> Path:
         "typing_extensions": _find_one(["typing_extensions-*.whl"], roots),
         "lxml": _find_one(["lxml-*win_amd64.whl"], roots),
         "pymupdf": _find_one(["PyMuPDF-1.24.*win_amd64.whl"], roots),
+        "olefile": _find_one(["olefile-*.whl"], roots),
     }
     sdists = {
         "xlutils": _find_one(["xlutils-*.tar.gz"], roots),

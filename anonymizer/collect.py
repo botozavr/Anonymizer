@@ -275,9 +275,9 @@ def _collect_pdf(path: Path, anon: Anonymizer) -> None:
 
 def _collect_doc(path: Path, anon: Anonymizer) -> None:
     try:
-        import doc2txt
+        from anonymizer.handlers.doc import _extract_text
 
-        text = doc2txt.extract_text(str(path))
+        text = _extract_text(path)
     except Exception:
         return
     collect_free_text(text, anon)

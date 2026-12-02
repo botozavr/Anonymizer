@@ -19,7 +19,7 @@ python -m pip download \
   --only-binary=:all: \
   --platform win_amd64 --python-version 311 \
   --implementation cp --abi cp311 \
-  openpyxl et-xmlfile xlrd xlwt python-docx typing-extensions lxml 'pymupdf==1.24.14'
+  openpyxl et-xmlfile xlrd xlwt python-docx typing-extensions lxml olefile 'pymupdf==1.24.14'
 
 python -m pip download \
   --dest portable/cache/sdist \

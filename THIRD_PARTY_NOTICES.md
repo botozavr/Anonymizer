@@ -13,6 +13,7 @@
 | python-docx | DOCX | MIT |
 | lxml | XML | BSD-3-Clause |
 | doc2txt | извлечение текста из DOC | MIT; внутри antiword (GPL-2.0) |
+| olefile | чтение OLE-контейнеров WPS/DOC | BSD-2-Clause |
 | DejaVu Sans | шрифт для кириллицы в PDF | Bitstream Vera / DejaVu License |
 
 Текст лицензии DejaVu Sans находится в

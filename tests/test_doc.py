@@ -1,4 +1,5 @@
 from pathlib import Path
+import struct
 
 import docx
 
@@ -26,3 +27,14 @@ def test_doc_falls_back_to_docx_with_anonymized_text(tmp_path: Path, monkeypatch
     assert "Пример-Строй" not in full
     assert "0000000018" not in full
     assert "Организация 001" in full
+
+
+def test_worddocument_text_fallback_for_wps_stream():
+    text = "Поставщик: ООО «Пример-Строй»\rИНН 0000000018"
+    encoded = text.encode("utf-16le")
+    data = bytearray(0x20 + len(encoded))
+    struct.pack_into("<II", data, 0x18, 0x20, 0x20 + len(encoded))
+    data[0x20:] = encoded
+    assert doc_handler._text_from_worddocument(bytes(data)) == (
+        "Поставщик: ООО «Пример-Строй»\nИНН 0000000018"
+    )
