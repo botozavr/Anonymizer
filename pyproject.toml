@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "Детерминированное обезличивание документов: Office, PDF, ГРАНД-Смета, архивы"
 readme = "README.md"
 requires-python = ">=3.11"
+license = {text = "AGPL-3.0-or-later"}
 dependencies = [
     "openpyxl>=3.1",
     "xlrd>=2.0",
@@ -16,7 +17,6 @@ dependencies = [
     "python-docx>=1.1",
     "pymupdf>=1.24,<2",
     "lxml>=5.0",
-    "doc2txt>=1.0",
     "olefile>=0.47",
 ]
 

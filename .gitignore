@@ -16,6 +16,7 @@ custom_terms.txt
 in/
 out/
 private/
+*.egg-info/
 
 # Входные документы и артефакты
 *.pdf

@@ -31,8 +31,21 @@ FIO_RE = re.compile(
 )
 ADMIN_RE = re.compile(r"\b(Администраци[яию]\s+[^,;.\n]{3,90})", re.IGNORECASE)
 CITY_RE = re.compile(
-    r"\b(?:г\.|город|п\.|пос\.|с\.|д\.)\s*([А-ЯЁ][А-Яа-яЁё\-]+(?:[ \t]+[А-Яа-яЁё\-]+){0,2})"
+    r"\b(?:г\.|город|п\.|пос\.|с\.|д\.)\s*([А-ЯЁ][А-Яа-яЁё\-]+(?:[ \t]+[А-ЯЁ][А-Яа-яЁё\-]+){0,2})"
 )
+CITY_STOP = {
+    "заказчик",
+    "администрация",
+    "подрядчик",
+    "итого",
+    "всего",
+    "объект",
+    "наименование",
+    "при",
+    "стоимость",
+    "минстроя",
+    "основание",
+}
 REGION_RE = re.compile(r"\b([А-ЯЁ][а-яё]+ск(?:ая|ой|ую))\s+област(?:ь|и|ью)\b", re.IGNORECASE)
 QUOTED_ORG_RE = re.compile(
     r"[«\"“]([^»\"”]{3,80}(?:ДРСУ|ДСУ|ДРП|завод|комбинат|предприятие|ПТК|ТД|ТПК|НПО)[^»\"”]{0,30})[»\"”]",
@@ -113,6 +126,8 @@ def collect_free_text(text: str, anon: Anonymizer) -> None:
             anon.add("org", tail)
     for m in CITY_RE.finditer(text):
         city = m.group(1).strip()
+        if city.split()[0].casefold() in CITY_STOP:
+            continue
         if len(city) >= 3 and not city.endswith(("-", ".")):
             anon.add("city", city)
             anon.add("city", f"г. {city}")

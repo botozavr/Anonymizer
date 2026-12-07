@@ -11,11 +11,18 @@ import docx
 from anonymizer.core import Anonymizer
 from anonymizer.handlers.base import HandlerResult
 
+# Оставляем кириллицу, латиницу, цифры и обычную пунктуацию; бинарный мусор
+# после текстового диапазона Word отбрасываем.
+_ALLOWED_TEXT_RE = re.compile(
+    r"[^\u0009\u000a\u000d\u0020-\u007e\u00a0-\u04ff\u2010-\u2027\u2116\u20bd]"
+)
+
 
 def _clean_word_text(text: str) -> str:
     """Убирает управляющие символы Word/WPS и собирает читаемые строки."""
     text = text.replace("\r", "\n").replace("\x0b", "\n").replace("\x07", "\n")
     text = re.sub(r"[\x00-\x08\x0c\x0e-\x1f]", "", text)
+    text = _ALLOWED_TEXT_RE.sub("", text)
     lines: list[str] = []
     for line in text.splitlines():
         line = re.sub(r"[ \t]+", " ", line).strip()
@@ -27,8 +34,9 @@ def _clean_word_text(text: str) -> str:
 def _text_from_worddocument(data: bytes) -> str:
     """Достаёт текст из потока WordDocument по fcMin/fcMac.
 
-    Это запасной путь для .doc от WPS: antiword не считает такие файлы Word-
-    документом, хотя FIB и текст в OLE-потоке есть.
+    Word может хранить текст как UTF-16LE, так и в 8-битной кодировке.
+    Выбираем вариант по числу осмысленных кириллических слов, а не по
+    случайным латинским символам в мусорных байтах.
     """
     if len(data) < 0x20:
         return ""
@@ -41,7 +49,11 @@ def _text_from_worddocument(data: bytes) -> str:
     cp1251 = chunk.decode("cp1251", errors="ignore")
 
     def score(value: str) -> int:
-        return len(re.findall(r"[А-Яа-яЁёA-Za-z]", value))
+        cyrillic = len(re.findall(r"[А-Яа-яЁё]", value))
+        latin = len(re.findall(r"[A-Za-z]", value))
+        words = len(re.findall(r"[А-Яа-яЁё]{2,}", value))
+        controls = len(re.findall(r"[\x00-\x08\x0c\x0e-\x1f]", value))
+        return cyrillic * 3 + words * 2 + latin - controls * 5
 
     text = utf16 if score(utf16) >= score(cp1251) else cp1251
     return _clean_word_text(text)
@@ -65,23 +77,12 @@ def _extract_text_ole(path: Path) -> str:
 
 
 def _extract_text(path: Path) -> str:
-    """Сначала antiword/doc2txt, для WPS-документов — разбор OLE-потока."""
-    try:
-        import doc2txt
-
-        text = doc2txt.extract_text(str(path))
-        if text.strip():
-            return text
-    except Exception as primary:
-        try:
-            return _extract_text_ole(path)
-        except Exception:
-            raise primary from None
+    """Читает текст из OLE-потока WordDocument без GPL-утилит."""
     return _extract_text_ole(path)
 
 
 def anonymize_doc(src: Path, dst: Path, anon: Anonymizer) -> HandlerResult:
-    """Antiword/doc2txt читает .doc; результат сохраняется как .docx (формат .doc не пишем)."""
+    """Читает .doc через OLE WordDocument; результат сохраняется как .docx."""
     src = Path(src)
     dst = Path(dst)
     try:

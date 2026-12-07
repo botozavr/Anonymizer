@@ -31,6 +31,7 @@ if not exist "%HERE%in" mkdir "%HERE%in"
 if not exist "%HERE%out" mkdir "%HERE%out"
 if not exist "%HERE%private" mkdir "%HERE%private"
 echo Anonymizing files from the "in" folder...
+echo License: AGPL-3.0-or-later. See LICENSE_RU.md and LICENSE.
 echo.
 "%HERE%python\python.exe" -m anonymizer --src "%HERE%in" --dst "%HERE%out" --mapping "%HERE%private\anonymization_mapping.csv" --report "%HERE%private\report.json" --custom-terms "%HERE%private\custom_terms.txt" --force
 set "RC=%ERRORLEVEL%"
@@ -95,6 +96,13 @@ E-mail -> org001@example.invalid; сайты -> https://org001.example.invalid;
 
 Затем запустите run.bat снова. Файл private не отправляйте.
 
+Данные и лицензия
+-----------------
+Программа работает локально: не обращается к сети и не отправляет файлы
+разработчику. Все документы остаются на вашем компьютере.
+Лицензия: AGPL-3.0-or-later. Полный текст — LICENSE; кратко — LICENSE_RU.md.
+Исходный код — в папке app и на странице, указанной в SOURCE_CODE.md.
+
 Если что-то пошло не так
 -------------------------
 - Закройте открытые Excel/Word файлы.
@@ -155,7 +163,7 @@ def _write_sitecustomize(libs: Path) -> None:
     (libs / "sitecustomize.py").write_text(
         "import os\n"
         "_here = os.path.dirname(__file__)\n"
-        "for _sub in ('pymupdf', 'lxml', 'doc2txt/bin/win-amd64'):\n"
+        "for _sub in ('pymupdf', 'lxml'):\n"
         "    _p = os.path.join(_here, *_sub.split('/'))\n"
         "    if os.path.isdir(_p):\n"
         "        try:\n"
@@ -201,7 +209,6 @@ def build(args: argparse.Namespace) -> Path:
     }
     sdists = {
         "xlutils": _find_one(["xlutils-*.tar.gz"], roots),
-        "doc2txt": _find_one(["doc2txt-*.tar.gz"], roots),
     }
 
     stamp = time.strftime("%Y%m%d-%H%M%S")
@@ -236,6 +243,22 @@ def build(args: argparse.Namespace) -> Path:
     (build_dir / "out").mkdir(exist_ok=True)
     (build_dir / "private").mkdir(exist_ok=True)
     shutil.copyfile(ROOT / "custom_terms.example.txt", build_dir / "private" / "custom_terms.txt")
+    for legal_name in (
+        "LICENSE",
+        "NOTICE",
+        "LICENSE_RU.md",
+        "SOURCE_CODE.md",
+        "PRIVACY.md",
+        "TRADEMARKS.md",
+        "COMMERCIAL_LICENSE.md",
+        "CLIENT_TRANSFER.md",
+        "THIRD_PARTY_NOTICES.md",
+    ):
+        source = ROOT / legal_name
+        if source.is_file():
+            shutil.copyfile(source, build_dir / legal_name)
+    if (ROOT / "LICENSES").is_dir():
+        shutil.copytree(ROOT / "LICENSES", build_dir / "LICENSES", dirs_exist_ok=True)
     (build_dir / "run.bat").write_bytes(RUN_BAT.replace("\n", "\r\n").encode("cp866"))
     (build_dir / "README_RU.txt").write_text(README, encoding="utf-8-sig")
     (build_dir / "VERSION.txt").write_text(

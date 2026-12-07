@@ -7,7 +7,7 @@
 
 - `python-3.11.9-embed-amd64.zip` с python.org;
 - Windows-колёса (`win_amd64`, `cp311`) для зависимостей;
-- sdist `xlutils` и `doc2txt` (у них нет Windows-колёс).
+- sdist `xlutils` (у него нет Windows-колеса).
 
 ## Скачивание зависимостей
 
@@ -24,7 +24,7 @@ python -m pip download \
 python -m pip download \
   --dest portable/cache/sdist \
   --no-deps --no-binary=:all: \
-  xlutils doc2txt
+  xlutils
 
 curl -L -o portable/cache/python-3.11.9-embed-amd64.zip \
   https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip
@@ -47,6 +47,14 @@ python portable/build_portable.py \
 anonymizer-portable/
   run.bat
   README_RU.txt
+  LICENSE
+  LICENSE_RU.md
+  SOURCE_CODE.md
+  PRIVACY.md
+  TRADEMARKS.md
+  THIRD_PARTY_NOTICES.md
+  CLIENT_TRANSFER.md
+  LICENSES/
   in/          # исходные файлы
   out/         # обезличенные файлы
   private/     # mapping и report, не отправлять

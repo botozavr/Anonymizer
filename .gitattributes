@@ -1,0 +1,3 @@
+# Тексты лицензий сохраняются как есть, включая CRLF и пробелы.
+LICENSES/** -whitespace
+LICENSE -whitespace
