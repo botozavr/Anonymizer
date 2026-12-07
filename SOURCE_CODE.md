@@ -10,6 +10,18 @@ https://github.com/botozavr/Anonymizer
 исходным кодом на Python. Этого достаточно, чтобы изучить и собрать версию
 программы, относящуюся к нашему коду.
 
+В том же архиве лежит папка `src/`: в ней `anonymizer/`, `tests/`,
+`pyproject.toml` и `portable/build_portable.py` — исходники, из которых
+собирается продукт. Точный тег и коммит указаны в `VERSION.txt` и ниже.
+
+## Релиз
+
+- Тег: `v1.0-20261207`
+- Коммит: см. `VERSION.txt` в архиве или `git rev-parse v1.0-20261207`
+- Исходники на теге: https://github.com/botozavr/Anonymizer/tree/v1.0-20261207
+
+Тег ставится на конкретный коммит, поэтому ссылка не «плывёт» вместе с `main`.
+
 ## Сторонние компоненты
 
 - PyMuPDF 1.24.14 — https://github.com/pymupdf/PyMuPDF

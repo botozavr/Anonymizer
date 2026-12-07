@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import shutil
+import subprocess
 import sys
 import tarfile
 import time
@@ -192,6 +193,80 @@ def _zip_dir(src: Path, dst: Path, top_name: str) -> None:
                 zf.write(path, arc.as_posix())
 
 
+def _git_value(*args: str) -> str:
+    try:
+        return subprocess.check_output(
+            ["git", *args],
+            cwd=ROOT,
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+    except Exception:
+        return ""
+
+
+def _release_metadata(args: argparse.Namespace) -> tuple[str, str]:
+    commit = args.commit or _git_value("rev-parse", "HEAD") or "unknown"
+    tag = args.tag or _git_value("describe", "--tags", "--exact-match") or _git_value(
+        "describe", "--tags", "--always"
+    ) or "dev"
+    return tag, commit
+
+
+def _source_readme(tag: str, commit: str, stamp: str) -> str:
+    return f"""# Исходники Anonymizer
+
+Это соответствующий исходный код для портативной сборки.
+
+- Релиз: {tag}
+- Коммит: {commit}
+- Сборка: {stamp}
+- Лицензия: AGPL-3.0-or-later, см. LICENSE.
+
+Здесь лежат `anonymizer/`, `tests/`, `pyproject.toml` и
+`portable/build_portable.py` — тот же код, из которого собран `app/`.
+Для сборки нужны embeddable Python 3.11 и Windows-колёса; команда:
+
+```bash
+python portable/build_portable.py --wheel-dir <каталог-с-колёсами>
+```
+
+`app/` в корне архива — рабочая копия для запуска; `src/` — исходники.
+"""
+
+
+def _copy_source_tree(build_dir: Path, tag: str, commit: str, stamp: str) -> None:
+    src_dir = build_dir / "src"
+    src_dir.mkdir(parents=True, exist_ok=True)
+    ignore = shutil.ignore_patterns("__pycache__", "*.pyc", "build", "cache")
+    shutil.copytree(ROOT / "anonymizer", src_dir / "anonymizer", ignore=ignore)
+    shutil.copytree(ROOT / "tests", src_dir / "tests", ignore=ignore)
+    shutil.copytree(ROOT / "portable", src_dir / "portable", ignore=ignore)
+    for name in (
+        "pyproject.toml",
+        "custom_terms.example.txt",
+        "README.md",
+        "LICENSE",
+        "NOTICE",
+        "LICENSE_RU.md",
+        "SOURCE_CODE.md",
+        "PRIVACY.md",
+        "TRADEMARKS.md",
+        "CLIENT_TRANSFER.md",
+        "THIRD_PARTY_NOTICES.md",
+    ):
+        source = ROOT / name
+        if source.is_file():
+            shutil.copyfile(source, src_dir / name)
+    if (ROOT / "LICENSES").is_dir():
+        shutil.copytree(ROOT / "LICENSES", src_dir / "LICENSES", dirs_exist_ok=True)
+    (src_dir / "README_SOURCE.md").write_text(
+        _source_readme(tag, commit, stamp), encoding="utf-8"
+    )
+    if (build_dir / "VERSION.txt").is_file():
+        shutil.copyfile(build_dir / "VERSION.txt", src_dir / "VERSION.txt")
+
+
 def build(args: argparse.Namespace) -> Path:
     roots = [Path(p) for p in args.wheel_dir] + [
         ROOT / ".tmp" / "pyembed",
@@ -219,6 +294,7 @@ def build(args: argparse.Namespace) -> Path:
     }
 
     stamp = time.strftime("%Y%m%d-%H%M%S")
+    tag, commit = _release_metadata(args)
     build_dir = Path(args.build_root) / f"anonymizer-portable-{stamp}"
     if build_dir.exists():
         build_dir = Path(args.build_root) / f"anonymizer-portable-{stamp}-2"
@@ -257,7 +333,6 @@ def build(args: argparse.Namespace) -> Path:
         "SOURCE_CODE.md",
         "PRIVACY.md",
         "TRADEMARKS.md",
-        "COMMERCIAL_LICENSE.md",
         "CLIENT_TRANSFER.md",
         "THIRD_PARTY_NOTICES.md",
     ):
@@ -269,9 +344,23 @@ def build(args: argparse.Namespace) -> Path:
     (build_dir / "run.bat").write_bytes(RUN_BAT.replace("\n", "\r\n").encode("cp866"))
     (build_dir / "README_RU.txt").write_text(README, encoding="utf-8-sig")
     (build_dir / "VERSION.txt").write_text(
-        f"anonymizer portable\nPython {PYTHON_VERSION}\nbuilt {stamp}\n",
+        f"anonymizer portable\nrelease: {tag}\ncommit: {commit}\n"
+        f"Python {PYTHON_VERSION}\nbuilt: {stamp}\n",
         encoding="utf-8",
     )
+
+    source_code = build_dir / "SOURCE_CODE.md"
+    if source_code.is_file():
+        source_code.write_text(
+            source_code.read_text(encoding="utf-8")
+            + "\n## Точная сборка\n\n"
+            + f"- Релиз: `{tag}`\n"
+            + f"- Коммит: `{commit}`\n"
+            + "- Эти же значения записаны в `VERSION.txt`.\n",
+            encoding="utf-8",
+        )
+
+    _copy_source_tree(build_dir, tag, commit, stamp)
 
     dist = Path(args.dist) / "anonymizer-portable-win64.zip"
     _zip_dir(build_dir, dist, "anonymizer-portable")
@@ -286,6 +375,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--python-zip", default=None, help="python-3.11.x-embed-amd64.zip")
     parser.add_argument("--build-root", default=str(DEFAULT_BUILD_ROOT))
     parser.add_argument("--dist", default=str(DEFAULT_DIST))
+    parser.add_argument("--tag", default=None, help="тег релиза для VERSION.txt")
+    parser.add_argument("--commit", default=None, help="хеш коммита для VERSION.txt")
     return 0 if build(parser.parse_args(argv)) else 1
 
 
