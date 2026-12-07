@@ -54,8 +54,11 @@ Artifex Software; см. `COMMERCIAL_LICENSE.md`.
 ## Что было исключено
 
 Ранее в сборке использовался `doc2txt` с бинарником `antiword` (GPL-2.0).
-Сейчас `.doc` читается напрямую из OLE-потока `WordDocument` через `olefile`,
-поэтому `antiword` и `doc2txt` в поставку не входят.
+Сейчас `.doc` конвертируется в `.docx` через установленные у пользователя
+Word/WPS (COM) или LibreOffice, а при их отсутствии текст читается напрямую
+из OLE-потока `WordDocument` через `olefile`. Word, WPS и LibreOffice в
+поставку не входят и лицензируются их правообладателями отдельно; `antiword`
+и `doc2txt` в поставку не входят.
 
 ## Товарные знаки
 

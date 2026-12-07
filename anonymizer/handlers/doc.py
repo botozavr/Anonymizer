@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import re
 import struct
+import tempfile
 from pathlib import Path
 
 import docx
 
 from anonymizer.core import Anonymizer
 from anonymizer.handlers.base import HandlerResult
+from anonymizer.handlers.doc_convert import convert_doc_to_docx
+from anonymizer.handlers.docx import anonymize_docx
 
 # Оставляем кириллицу, латиницу, цифры и обычную пунктуацию; бинарный мусор
 # после текстового диапазона Word отбрасываем.
@@ -82,9 +85,28 @@ def _extract_text(path: Path) -> str:
 
 
 def anonymize_doc(src: Path, dst: Path, anon: Anonymizer) -> HandlerResult:
-    """Читает .doc через OLE WordDocument; результат сохраняется как .docx."""
+    """Конвертирует .doc в .docx с сохранением структуры, если есть конвертер."""
     src = Path(src)
     dst = Path(dst)
+    out = dst if dst.suffix.lower() == ".docx" else dst.with_suffix(".docx")
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    with tempfile.TemporaryDirectory(prefix="doc_convert_", dir=str(out.parent)) as tmp:
+        converted, converter, errors = convert_doc_to_docx(src, Path(tmp))
+        if converted is not None:
+            converted_result = anonymize_docx(converted, out, anon)
+            if converted_result.status == "ok":
+                return HandlerResult(
+                    status="converted_docx",
+                    replacements=converted_result.replacements,
+                    warnings=[
+                        "doc_converted_to_docx",
+                        "doc_structure_preserved",
+                        f"doc_converter:{converter}",
+                    ],
+                )
+            errors.append(f"docx_anonymize:{converted_result.warnings}")
+
     try:
         text = _extract_text(src)
     except Exception as exc:
@@ -93,15 +115,17 @@ def anonymize_doc(src: Path, dst: Path, anon: Anonymizer) -> HandlerResult:
             warnings=[f"doc_unreadable:{type(exc).__name__}: {exc}"],
         )
     new_text = anon.anonymize_text(text)
-    out = dst.with_suffix(".docx")
     d = docx.Document()
     for line in new_text.splitlines():
         d.add_paragraph(line)
     d.core_properties.author = ""
     d.core_properties.last_modified_by = ""
     d.save(out)
+    warnings = ["doc_converted_to_docx", "doc_structure_not_preserved"]
+    if errors:
+        warnings.append("doc_converter_unavailable:" + " | ".join(errors[-3:]))
     return HandlerResult(
         status="converted_docx",
         replacements=1 if new_text != text else 0,
-        warnings=["doc_converted_to_docx"],
+        warnings=warnings,
     )

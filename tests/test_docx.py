@@ -35,3 +35,29 @@ def test_docx_replaces_body_table_header_and_properties(tmp_path: Path):
     assert "0000000018" not in d.tables[0].cell(0, 1).text
     assert "Пример-Строй" not in d.sections[0].header.paragraphs[0].text
     assert "Иванов" not in (d.core_properties.author or "")
+
+
+def test_docx_preserves_run_formatting(tmp_path: Path):
+    src = tmp_path / "runs.docx"
+    dst = tmp_path / "runs_out.docx"
+    d = docx.Document()
+    p = d.add_paragraph()
+    bold = p.add_run("ООО «Пример-Строй»")
+    bold.bold = True
+    p.add_run("  ")
+    italic = p.add_run("ИНН 0000000018")
+    italic.italic = True
+    d.save(src)
+
+    a = Anonymizer(seed="test")
+    a.add("org", "ООО «Пример-Строй»")
+    a.add("inn", "0000000018")
+    result = anonymize_docx(src, dst, a)
+
+    assert result.status == "ok"
+    out = docx.Document(dst)
+    runs = out.paragraphs[0].runs
+    assert runs[0].bold is True
+    assert runs[-1].italic is True
+    assert "Пример-Строй" not in runs[0].text
+    assert "0000000018" not in runs[-1].text

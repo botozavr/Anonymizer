@@ -37,24 +37,40 @@ def _anonymize_element_tree(root: etree._Element, anon: Anonymizer) -> int:
 
 
 def _anonymize_paragraphs(root: etree._Element, anon: Anonymizer) -> int:
-    """Склеивает текст внутри w:p, чтобы поймать имена, разбитые на runs."""
+    """Заменяет текст по runs, сохраняя форматирование; склеивает только при разрыве."""
     replacements = 0
+    xml_space = "{http://www.w3.org/XML/1998/namespace}space"
     for p in root.iter(f"{{{W_NS}}}p"):
         texts = list(p.iter(f"{{{W_NS}}}t"))
         if not texts:
             continue
+
+        changed = False
+        for t in texts:
+            old = t.text or ""
+            new = anon.anonymize_text(old)
+            if new != old:
+                t.text = new
+                if new != new.strip():
+                    t.set(xml_space, "preserve")
+                replacements += 1
+                changed = True
+
         joined = "".join(t.text or "" for t in texts)
         if not joined:
             continue
         new_joined = anon.anonymize_text(joined)
         if new_joined == joined:
             continue
+        # Термин разорван между runs: сохранить его иначе нельзя, поэтому
+        # переносим текст в первый run. Это редкость; обычные runs не трогаем.
         texts[0].text = new_joined
         if new_joined != new_joined.strip():
-            texts[0].set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+            texts[0].set(xml_space, "preserve")
         for t in texts[1:]:
             t.text = ""
-        replacements += 1
+        if not changed:
+            replacements += 1
     return replacements
 
 
